@@ -1,0 +1,21 @@
+name: Descarga Quiniela
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  descarga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar historico
+        env:
+          LOTERIAS_API_KEY: ${{ secrets.LOTERIAS_API_KEY }}
+        run: python3 importador.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quiniela-historico
+          path: output/
+          retention-days: 1
