@@ -1,14 +1,99 @@
-import os, json, datetime, urllib.request, urllib.parse, pathlib, sys
-key=os.environ.get("LOTERIAS_API_KEY")
-if not key: sys.exit("Missing LOTERIAS_API_KEY")
-out=pathlib.Path("output"); out.mkdir(exist_ok=True)
-start=datetime.date(2021,8,1); end=datetime.date(2026,12,16)
-base="https://api.loteriasapi.com/v1/results/quiniela"
-while start<=end:
-    stop=min(end,(start.replace(day=28)+datetime.timedelta(days=4)).replace(day=1)-datetime.timedelta(days=1))
-    url=base+"?"+urllib.parse.urlencode({"from":start.isoformat(),"to":stop.isoformat()})
-    with urllib.request.urlopen(urllib.request.Request(url,headers={"x-api-key":key,"Accept":"application/json"}),timeout=45) as r:
-        data=json.load(r)
-    (out/f"{start}_{stop}.json").write_text(json.dumps(data,ensure_ascii=False),encoding="utf-8")
-    print(start,stop,"JSON received",flush=True)
-    start=stop+datetime.timedelta(days=1)
+"""Descarga mensual de La Quiniela. https://loteriasapi.com/docs/results"""
+import calendar
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zoneinfo import ZoneInfo
+
+URL = "https://api.loteriasapi.com/api/v1/results/quiniela/range"
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None  # Nunca reenviar la cabecera de autenticación.
+
+
+def fetch(start, stop, page):
+    key = os.environ["LOTERIAS_API_KEY"].strip()
+    query = urllib.parse.urlencode({"from": start, "to": stop, "page": page, "limit": 10})
+    request = urllib.request.Request(URL + "?" + query, headers={
+        "X-API-Key": key, "Accept": "application/json",
+    })
+    with urllib.request.build_opener(NoRedirect).open(request, timeout=45) as response:
+        payload = json.load(response)
+    if key in json.dumps(payload, ensure_ascii=False):
+        raise ValueError
+    return payload
+
+
+def month(start, stop):
+    rows = []
+    seen = set()
+    page = 1
+    total = None
+    while True:
+        payload = fetch(start, stop, page)
+        meta = payload["meta"]
+        batch = payload["data"]
+        if total is None:
+            total = meta["total"]
+        if (payload.get("success") is not True or not isinstance(batch, list)
+                or meta["page"] != page or meta["total"] != total):
+            raise ValueError
+        for row in batch:
+            day = date.fromisoformat(row["drawDate"][:10])
+            identity = row.get("id") or json.dumps(row, sort_keys=True)
+            if (not start <= day <= stop or row["game"]["slug"] != "quiniela"
+                    or identity in seen or not (row.get("resultData") or row.get("combination"))):
+                raise ValueError
+            seen.add(identity)
+            rows.append(row)
+        if meta["hasNext"] is False:
+            if len(rows) != total:
+                raise ValueError
+            return {"success": True, "data": rows, "meta": {"total": total}}
+        if meta["hasNext"] is not True or not batch or len(rows) >= total:
+            raise ValueError
+        page += 1
+
+
+def download(end, output):
+    start = date(2021, 1, 1)
+    counts = {}
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        while start <= end:
+            stop = min(end, start.replace(day=calendar.monthrange(start.year, start.month)[1]))
+            print(start, stop, flush=True)
+            result = month(start, stop)
+            counts[start.year] = counts.get(start.year, 0) + len(result["data"])
+            path = Path(tmp) / f"{start}_{stop}.json"
+            path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+            start = stop + timedelta(days=1)
+        for year, count in counts.items():
+            print(year, count, "resultados")
+            if not count and (year < end.year or end.month > 1):
+                raise ValueError
+        if output.exists() and any(output.iterdir()):
+            sys.exit("El directorio de salida contiene archivos. Usa un directorio limpio.")
+        Path(tmp).rename(output)
+
+
+if __name__ == "__main__":
+    if not os.getenv("LOTERIAS_API_KEY", "").strip():
+        sys.exit("Falta LOTERIAS_API_KEY")
+    try:
+        download(datetime.now(ZoneInfo("Europe/Madrid")).date(), Path("output"))
+    except urllib.error.HTTPError as error:
+        hint = {401: "Revisa la clave", 403: "Revisa el histórico permitido por el plan",
+                429: "Cuota agotada o límite de peticiones"}.get(error.code, "Error de API")
+        sys.exit(f"HTTP {error.code}: {hint}")
+    except OSError:
+        sys.exit("Error de conexión o escritura")
+    except Exception:
+        sys.exit("Respuesta inválida o histórico incompleto")
