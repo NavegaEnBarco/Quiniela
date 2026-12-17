@@ -5,6 +5,7 @@ permissions:
   contents: read
 jobs:
   descarga:
+    environment: LOTERIAS_API_KEY
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
