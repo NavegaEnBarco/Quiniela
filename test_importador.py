@@ -54,7 +54,7 @@ class Tests(unittest.TestCase):
     def test_selae_without_key(self, fetch, public):
         draw = {"game_id": "LAQU", "id_sorteo": "1", "fecha_sorteo": "2021-01-03",
                 "combinacion": "1 - " * 14 + "M1"}
-        public.return_value.__enter__.return_value.read.return_value = json.dumps([draw])
+        public.return_value.__enter__.return_value.read.return_value = json.dumps([draw, dict(draw, combinacion=None)])
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "output"
             importador.download(date(2021, 1, 31), out)

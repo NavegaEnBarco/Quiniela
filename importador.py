@@ -77,6 +77,9 @@ def official(start, stop):
     ids = set()
     for draw in draws:
         day = date.fromisoformat(draw["fecha_sorteo"][:10])
+        if draw["combinacion"] is None:
+            print(day, "sin combinación publicada")
+            continue
         signs = draw["combinacion"].split(" - ")
         if (draw["game_id"] != "LAQU" or not start <= day <= stop
                 or draw["id_sorteo"] in ids or len(signs) != 15):
