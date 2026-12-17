@@ -85,15 +85,12 @@ def download(end, output):
 
 
 if __name__ == "__main__":
-    if not os.getenv("LOTERIAS_API_KEY", "").strip():
-        sys.exit("Falta LOTERIAS_API_KEY")
-    try:
-        download(datetime.now(ZoneInfo("Europe/Madrid")).date(), Path("output"))
-    except urllib.error.HTTPError as error:
-        hint = {401: "Revisa la clave", 403: "Revisa el histórico permitido por el plan",
-                429: "Cuota agotada o límite de peticiones"}.get(error.code, "Error de API")
-        sys.exit(f"HTTP {error.code}: {hint}")
-    except OSError:
-        sys.exit("Error de conexión o escritura")
-    except Exception:
-        sys.exit("Respuesta inválida o histórico incompleto")
+    for start, stop in [(date(2021,1,1),date(2021,1,31)),(date.today()-timedelta(days=14),date.today())]:
+        try:
+            data = fetch(start, stop, 1)
+            print(start, "OK", isinstance(data.get("data"),list), len(data.get("data",[])), "meta", "meta" in data)
+        except urllib.error.HTTPError as error:
+            body = error.read(8192).decode("utf8","ignore").lower()
+            print(start, "HTTP", error.code, [word for word in ("hist","plan","subscription","upgrade","limit","api key","forbidden","cloudflare","range","premium","free","fecha","days","year","month","access","permission") if word in body])
+        except Exception:
+            print("Error de formato o red")
