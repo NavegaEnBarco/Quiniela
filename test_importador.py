@@ -47,3 +47,20 @@ class Tests(unittest.TestCase):
         opener.return_value.open.return_value.__enter__.return_value.read.return_value = b'{"echo":"test-value"}'
         with self.assertRaises(ValueError):
             importador.fetch(date.today(), date.today(), 1)
+
+    @patch("importador.urllib.request.urlopen")
+    @patch("importador.fetch", side_effect=importador.urllib.error.HTTPError(
+        "https://api.loteriasapi.com", 403, "Forbidden", {}, None))
+    def test_selae_without_key(self, fetch, public):
+        draw = {"game_id": "LAQU", "id_sorteo": "1", "fecha_sorteo": "2021-01-03",
+                "combinacion": "1 - " * 14 + "M1"}
+        public.return_value.__enter__.return_value.read.return_value = json.dumps([draw])
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "output"
+            importador.download(date(2021, 1, 31), out)
+            data = json.loads(next(out.glob("*.json")).read_text())
+            self.assertEqual(data["data"][0]["combination"][-1], "M1")
+            public.assert_called_once_with(
+                "https://www.loteriasyapuestas.es/servicios/buscadorSorteos?"
+                "game_id=LAQU&celebrados=true&fechaInicioInclusiva=20210101&fechaFinInclusiva=20210131",
+                timeout=45)
