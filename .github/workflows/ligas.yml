@@ -8,18 +8,22 @@ permissions:
 jobs:
   importar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validar importador
-        run: python -m unittest -v test_importar_ligas.py test_motor_predictivo.py
+      - name: Validar importadores, motor y backtesting
+        run: python -m unittest -v test_importar_ligas.py test_motor_predictivo.py test_backtesting.py
       - name: Descargar cinco temporadas
         run: python importar_ligas.py --seasons 5
-      - name: Generar predicciones 1-X-2\n        run: python motor_predictivo.py football_output/*.json --output football_output/predicciones.json\n      - uses: actions/upload-artifact@v4
+      - name: Generar predicciones 1-X-2
+        run: python motor_predictivo.py football_output/*.json --output football_output/predicciones.json
+      - name: Ejecutar backtesting cronologico
+        run: python backtesting.py football_output/*.json --output football_output/backtesting.json
+      - uses: actions/upload-artifact@v4
         with:
-          name: datos-laliga-premier
+          name: datos-laliga-premier-backtesting
           path: football_output/
           retention-days: 30
