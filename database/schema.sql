@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS team_match_features (
   team_id TEXT NOT NULL REFERENCES teams(id),
   opponent_id TEXT NOT NULL REFERENCES teams(id),
   is_home BOOLEAN NOT NULL,
-  matchday INTEGER NOT NULL,
+  matchday INTEGER,
   kickoff_at TIMESTAMPTZ NOT NULL,
   goals_for INTEGER NOT NULL,
   goals_against INTEGER NOT NULL,
