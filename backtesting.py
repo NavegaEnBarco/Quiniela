@@ -65,7 +65,7 @@ def confidence_calibration(rows, probability_key="probabilities", bins=10):
     return output
 
 
-def run_backtest(matches, min_history=6):
+def run_backtest(matches, min_history=6, test_season=None):
     finished = [
         m for m in matches
         if m.get("status") == "finished"
@@ -77,6 +77,8 @@ def run_backtest(matches, min_history=6):
     finished.sort(key=lambda m: (m["competition"], m["date"], m["home_team"], m["away_team"]))
     evaluations = []
     for target in finished:
+        if test_season and target.get("season") != test_season:
+            continue
         result = predict_match(target, finished)
         if result.get("status") != "ok" or result.get("history_matches", 0) < min_history:
             continue
@@ -113,6 +115,7 @@ def run_backtest(matches, min_history=6):
     return {
         "method": "chronological_walk_forward",
         "min_history": min_history,
+        "test_season": test_season,
         "date_cutoff": "strictly_before_target_date; same-day matches excluded",
         "warning": "Exploratory historical evaluation; not proof of future profitability.",
         "overall": summarize(evaluations),
@@ -127,11 +130,12 @@ def main():
     parser.add_argument("files", nargs="+", help="JSON normalizados de importar_ligas.py")
     parser.add_argument("--output", type=Path, default=Path("backtesting.json"))
     parser.add_argument("--min-history", type=int, default=6)
+    parser.add_argument("--test-season", help="Evalúa solo esta temporada como periodo de prueba")
     args = parser.parse_args()
     matches = []
     for filename in args.files:
         matches.extend(json.loads(Path(filename).read_text(encoding="utf-8")))
-    report = run_backtest(matches, args.min_history)
+    report = run_backtest(matches, args.min_history, args.test_season)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(report["overall"], ensure_ascii=False, indent=2))
