@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS teams (
 CREATE TABLE IF NOT EXISTS matches (
   id TEXT PRIMARY KEY,                 -- stable provider match identifier
   season_id TEXT NOT NULL REFERENCES seasons(id),
-  matchday INTEGER NOT NULL,
+  matchday INTEGER,
   kickoff_at TIMESTAMPTZ NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('scheduled','live','finished','postponed','cancelled','unknown')),
   home_team_id TEXT NOT NULL REFERENCES teams(id),
