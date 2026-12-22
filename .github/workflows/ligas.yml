@@ -15,10 +15,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validar importador
-        run: python -m unittest -v test_importar_ligas.py
+        run: python -m unittest -v test_importar_ligas.py test_motor_predictivo.py
       - name: Descargar cinco temporadas
         run: python importar_ligas.py --seasons 5
-      - uses: actions/upload-artifact@v4
+      - name: Generar predicciones 1-X-2\n        run: python motor_predictivo.py football_output/*.json --output football_output/predicciones.json\n      - uses: actions/upload-artifact@v4
         with:
           name: datos-laliga-premier
           path: football_output/
