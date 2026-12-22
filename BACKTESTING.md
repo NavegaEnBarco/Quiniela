@@ -23,3 +23,13 @@ Este backtest es una evaluación histórica retrospectiva, no una prueba de rent
 
 ## Limitación temporal
 La fuente football-data.co.uk no incluye hora exacta de inicio. El corte estricto por fecha es conservador, pero pierde información de partidos anteriores disputados el mismo día. Para evitar fuga temporal dentro de una jornada se necesitará una fuente con timestamps fiables.
+
+## Prueba fuera de muestra por temporada
+
+Para reservar una temporada completa como periodo de prueba, sin evaluarla durante el análisis de desarrollo:
+
+```bash
+python backtesting.py football_output/*.json --test-season 2025-2026 --output football_output/backtesting_holdout_2025-2026.json
+```
+
+El historial del modelo puede incluir temporadas anteriores y partidos anteriores de la temporada de prueba. Nunca incluye el resultado del propio partido ni encuentros de la misma fecha o posteriores. El informe contiene exclusivamente partidos de la temporada indicada. La temporada debe elegirse antes de examinar sus métricas; no se debe cambiar repetidamente para buscar el mejor resultado.
