@@ -46,12 +46,13 @@ def team_rates(matches, team, venue, league_home, league_away, window=10):
             rows.append((m["date"], True, m["home_goals"], m["away_goals"]))
         elif m["away_team"] == team:
             rows.append((m["date"], False, m["away_goals"], m["home_goals"]))
-    rows = sorted(rows, key=lambda x: x[0])[-window:]
+    # Seleccionar los últimos encuentros en la misma condición (local/visitante).
+    rows = sorted(rows, key=lambda x: x[0])
     if venue == "home":
-        relevant = [(gf, ga) for _, home, gf, ga in rows if home]
+        relevant = [(gf, ga) for _, home, gf, ga in rows if home][-window:]
         base_for, base_against = league_home, league_away
     else:
-        relevant = [(gf, ga) for _, home, gf, ga in rows if not home]
+        relevant = [(gf, ga) for _, home, gf, ga in rows if not home][-window:]
         base_for, base_against = league_away, league_home
     # Prior de 3 partidos equivalentes para estabilizar muestras pequeñas.
     n = len(relevant)
