@@ -52,5 +52,27 @@ class BacktestingTests(unittest.TestCase):
         self.assertIsNone(report["overall"]["model_only"]["brier"])
 
 
+    def test_holdout_season_uses_previous_seasons_as_history(self):
+        matches = []
+        for i in range(1, 9):
+            matches.append({
+                "competition": "EPL", "season": "2024-2025",
+                "date": f"2024-08-{i:02d}", "status": "finished",
+                "home_team": "A", "away_team": f"Old{i}",
+                "home_goals": 1, "away_goals": 0, "result": "H",
+            })
+        for i in range(1, 4):
+            matches.append({
+                "competition": "EPL", "season": "2025-2026",
+                "date": f"2025-08-{i:02d}", "status": "finished",
+                "home_team": "A", "away_team": f"New{i}",
+                "home_goals": 1, "away_goals": 0, "result": "H",
+            })
+        report = run_backtest(matches, test_season="2025-2026")
+        self.assertEqual(report["test_season"], "2025-2026")
+        self.assertGreater(report["overall"]["evaluated_matches"], 0)
+        self.assertTrue(all(x["season"] == "2025-2026" for x in report["evaluations"]))
+
+
 if __name__ == "__main__":
     unittest.main()
