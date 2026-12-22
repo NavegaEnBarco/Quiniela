@@ -15,13 +15,15 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validar importadores, motor y backtesting
-        run: python -m unittest -v test_importar_ligas.py test_motor_predictivo.py test_backtesting.py
+        run: python -m unittest -v test_importar_ligas.py test_motor_predictivo.py test_backtesting.py test_optimizador.py
       - name: Descargar cinco temporadas
         run: python importar_ligas.py --seasons 5
       - name: Generar predicciones 1-X-2
         run: python motor_predictivo.py football_output/*.json --output football_output/predicciones.json
       - name: Ejecutar backtesting cronologico
         run: python backtesting.py football_output/*.json --output football_output/backtesting.json
+      - name: Optimizar peso usando temporadas anteriores y probar temporada actual
+        run: python optimizador.py football_output/*.json --holdout-season 2026-2027 --output football_output/optimizacion.json
       - uses: actions/upload-artifact@v4
         with:
           name: datos-laliga-premier-backtesting
