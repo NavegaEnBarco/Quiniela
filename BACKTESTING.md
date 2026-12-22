@@ -33,3 +33,13 @@ python backtesting.py football_output/*.json --test-season 2025-2026 --output fo
 ```
 
 El historial del modelo puede incluir temporadas anteriores y partidos anteriores de la temporada de prueba. Nunca incluye el resultado del propio partido ni encuentros de la misma fecha o posteriores. El informe contiene exclusivamente partidos de la temporada indicada. La temporada debe elegirse antes de examinar sus métricas; no se debe cambiar repetidamente para buscar el mejor resultado.
+
+## Optimización del peso modelo/mercado
+
+El script `optimizador.py` busca el peso del mercado entre 0 % y 100 % en pasos de 5 %, minimizando Brier score en predicciones cronológicas de las temporadas anteriores. Después congela ese peso y lo evalúa en una temporada holdout independiente.
+
+```bash
+python optimizador.py football_output/*.json --holdout-season 2026-2027 --output football_output/optimizacion.json
+```
+
+No se debe escoger el peso mirando el resultado del holdout. Si se cambia el modelo o se reajusta el peso tras ver ese resultado, esa temporada deja de ser una prueba independiente y habrá que reservar una temporada nueva.
