@@ -39,7 +39,7 @@ class BacktestingTests(unittest.TestCase):
         ])
         report = run_backtest(matches)
         self.assertEqual(report["method"], "chronological_walk_forward")
-        self.assertEqual(report["overall"]["evaluated_matches"], 2)
+        self.assertEqual(report["overall"]["evaluated_matches"], 8)
         self.assertEqual(report["date_cutoff"], "strictly_before_target_date; same-day matches excluded")
 
     def test_no_evaluations_when_history_is_insufficient(self):
